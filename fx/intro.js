@@ -35,26 +35,6 @@ const CSS = `
 .fx-intro-skip{position:absolute;bottom:max(1.5rem,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);font:600 .68rem/1 var(--font-body,system-ui);letter-spacing:.22em;text-transform:uppercase;color:var(--ivory-dim,#cfcac0);opacity:0}
 `;
 
-/* Ordinary homepage loads: the head script adds `hero-wait`, which pauses the hero's
-   CSS entrance and hides the heading. Release it once the heading font is in and
-   the page's own code has started the heading's word animation, so the whole hero
-   comes in as one sequence instead of in pieces. The head script lets go after 2.5s
-   regardless. */
-if (html.classList.contains('hero-wait')) {
-  const release = () => html.classList.remove('hero-wait');
-  const fontIn = document.fonts?.load?.('700 1em "Cormorant Garamond"') ?? Promise.resolve();
-  const wordsMoving = new Promise(res => {
-    const check = () => {
-      const w = document.querySelector('.hero .st-word');
-      if (w && !/112%/.test(w.style.transform)) { mo.disconnect(); res(); }
-    };
-    const mo = new MutationObserver(check);
-    mo.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['style'] });
-    setTimeout(() => { mo.disconnect(); res(); }, 2200);
-  });
-  Promise.all([fontIn.catch(() => {}), wordsMoving]).then(() => requestAnimationFrame(release));
-}
-
 if (html.classList.contains('intro-pending')) {
   try { run(); } catch (err) { console.warn('[intro] skipped:', err); html.classList.remove('intro-pending'); }
 }
