@@ -29,11 +29,31 @@ const CSS = `
 .fx-intro-mark{width:clamp(64px,13vw,100px);height:auto;aspect-ratio:1;flex:none;overflow:visible;transform-origin:0 0}
 .fx-intro-text{display:flex;flex-direction:column;line-height:1}
 .fx-intro-name,.fx-intro-sub{transform-origin:0 0;white-space:nowrap}
-.fx-intro-name{font-family:var(--font-display,"Italiana",serif);font-size:clamp(2.3rem,1.2rem + 5vw,4.2rem);letter-spacing:.04em}
+.fx-intro-name{font-family:var(--font-display,"Cormorant Garamond",serif);font-weight:700;font-size:clamp(2.3rem,1.2rem + 5vw,4.2rem);letter-spacing:.01em}
 .fx-intro-sub{color:var(--ivory-dim,#cfcac0);font-size:clamp(.72rem,.55rem + .7vw,1.05rem);letter-spacing:.22em;text-transform:uppercase;font-weight:600;margin-top:.6em}
 .fx-intro .ch{display:inline-block;opacity:0}
 .fx-intro-skip{position:absolute;bottom:max(1.5rem,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);font:600 .68rem/1 var(--font-body,system-ui);letter-spacing:.22em;text-transform:uppercase;color:var(--ivory-dim,#cfcac0);opacity:0}
 `;
+
+/* Ordinary homepage loads: the head script adds `hero-wait`, which pauses the hero's
+   CSS entrance and hides the heading. Release it once the heading font is in and
+   the page's own code has started the heading's word animation, so the whole hero
+   comes in as one sequence instead of in pieces. The head script lets go after 2.5s
+   regardless. */
+if (html.classList.contains('hero-wait')) {
+  const release = () => html.classList.remove('hero-wait');
+  const fontIn = document.fonts?.load?.('700 1em "Cormorant Garamond"') ?? Promise.resolve();
+  const wordsMoving = new Promise(res => {
+    const check = () => {
+      const w = document.querySelector('.hero .st-word');
+      if (w && !/112%/.test(w.style.transform)) { mo.disconnect(); res(); }
+    };
+    const mo = new MutationObserver(check);
+    mo.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['style'] });
+    setTimeout(() => { mo.disconnect(); res(); }, 2200);
+  });
+  Promise.all([fontIn.catch(() => {}), wordsMoving]).then(() => requestAnimationFrame(release));
+}
 
 if (html.classList.contains('intro-pending')) {
   try { run(); } catch (err) { console.warn('[intro] skipped:', err); html.classList.remove('intro-pending'); }
@@ -82,7 +102,7 @@ function run() {
 
   // 2. Name and tagline build letter by letter (after the display font is ready, briefly).
   const fontReady = Promise.race([
-    document.fonts?.load?.('400 1em Italiana') ?? Promise.resolve(),
+    document.fonts?.load?.('700 1em "Cormorant Garamond"') ?? Promise.resolve(),
     new Promise(r => setTimeout(r, 700)),
   ]).catch(() => {});
 
