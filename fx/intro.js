@@ -1,7 +1,9 @@
 /* Homepage logo intro (progressive enhancement).
  *
- * First visit per browser session only, homepage only, never with reduced motion.
- * A small inline script in index.html's <head> adds `intro-pending` to <html> before
+ * Plays every time someone opens the homepage fresh (typed, bookmarked, a link from
+ * another site, a new or reopened tab). Skipped on a reload, when arriving from
+ * another page of this site, and with reduced motion. That decision is made by a
+ * small inline script in index.html's <head>, which adds `intro-pending` to <html> before
  * first paint, which hides the header and hero text. This module then builds the
  * JS monogram and the name large over the aerial hero video, holds briefly, and
  * flies each piece into its exact place in the header before handing back to the
@@ -9,7 +11,7 @@
  *
  * It never touches React's markup: the overlay lives outside #root, and the only
  * change elsewhere is a class on <html>. Tap, click, a key or a scroll skips it. If
- * this file fails to load, the head script removes the class after 6s.
+ * this file fails to load, the head script removes the class after 9s.
  */
 
 const html = document.documentElement;
@@ -41,9 +43,20 @@ if (html.classList.contains('intro-pending')) {
 
 function run() {
   clearTimeout(window.__introFailsafe);
-  // Opened in a background tab: skip, so it doesn't play out of sync later.
-  if (document.visibilityState === 'hidden') { html.classList.remove('intro-pending'); return; }
-  try { sessionStorage.setItem('spilo-intro', '1'); } catch {}
+  // Opened in a background tab: show the page as normal for now, and play the intro
+  // the first time the visitor actually switches to the tab.
+  if (document.visibilityState === 'hidden') {
+    html.classList.remove('intro-pending');
+    const onShow = () => {
+      if (document.visibilityState !== 'visible') return;
+      document.removeEventListener('visibilitychange', onShow);
+      if (window.scrollY > 40) return; // they already scrolled into the page
+      html.classList.add('intro-pending');
+      try { run(); } catch (err) { console.warn('[intro] skipped:', err); html.classList.remove('intro-pending'); }
+    };
+    document.addEventListener('visibilitychange', onShow);
+    return;
+  }
 
   const style = document.createElement('style');
   style.textContent = CSS;
